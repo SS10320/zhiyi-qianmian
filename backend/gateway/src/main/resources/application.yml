@@ -1,0 +1,73 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: public
+      config:
+        server-addr: localhost:8848
+        file-extension: yml
+        import-check:
+          enabled: false  # 本地开发未使用 Nacos 配置中心时，关闭 spring.config.import 校验
+    gateway:
+      routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/**
+        - id: translation-service
+          uri: lb://translation-service
+          predicates:
+            - Path=/api/translation/**
+        - id: brand-service
+          uri: lb://brand-service
+          predicates:
+            - Path=/api/brand/**
+        - id: data-service
+          uri: lb://data-service
+          predicates:
+            - Path=/api/data/**,/data/**
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+  # Redis配置（用于限流）
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+
+# JWT配置
+jwt:
+  secret: zhiyiqianmian2024secretkey
+
+# Sentinel限流配置（可选）
+# spring:
+#   cloud:
+#     sentinel:
+#       transport:
+#         dashboard: localhost:8080
+#       gateway:
+#         enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.zhiyiqianmian: DEBUG

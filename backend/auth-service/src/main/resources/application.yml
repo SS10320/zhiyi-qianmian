@@ -1,0 +1,109 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: auth-service
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+      - org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+    table: flyway_schema_history
+    # 开发环境：允许修复失败的迁移
+    validate-on-migrate: false
+    repair-on-migrate: true
+    # 忽略失败的迁移，允许继续启动
+    ignore-missing-migrations: true
+    ignore-future-migrations: true
+    # 清理失败的迁移状态
+    clean-disabled: false
+  main:
+    banner-mode: console
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: public
+      # 临时注释 Nacos Config 配置，避免版本冲突
+      # config:
+      #   server-addr: localhost:8848
+      #   file-extension: yml
+      #   import-check:
+      #     enabled: false
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3307/zhiyi_qianmian?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: rt10320A@  # Docker MySQL 密码
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 20
+      max-wait: 60000
+  # 本地开发暂不启用 Redis，图形验证码改为内存实现，避免 Spring Data 版本冲突
+
+debug: true
+
+# Actuator监控配置 - 基础设施层
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+jwt:
+  secret: zhiyiqianmian2024secretkey
+  expiration: 86400000  # 24小时
+
+# 微信支付 V3（生产环境建议全部走环境变量/配置中心）
+wechatpay:
+  mchId: ${WECHATPAY_MCH_ID:}
+  appId: ${WECHATPAY_APP_ID:}
+  apiV3Key: ${WECHATPAY_API_V3_KEY:}
+  mchSerialNo: ${WECHATPAY_MCH_SERIAL_NO:}
+  privateKeyPath: ${WECHATPAY_PRIVATE_KEY_PATH:}
+  notifyUrl: ${WECHATPAY_NOTIFY_URL:http://localhost:8080/pay/wechat/notify}
+
+# 缓存配置
+cache:
+  user:
+    prefix: "user:"
+    expire: 1800  # 30分钟
+  token:
+    prefix: "token:"
+    expire: 86400  # 24小时
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  mapper-locations: classpath:mapper/*.xml
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+logging:
+  level:
+    root: INFO
+    com.zhiyiqianmian: DEBUG
+
+# 图形验证码配置
+captcha:
+  width: 120
+  height: 40
+  length: 4
+  expire-seconds: 300  # 5分钟过期

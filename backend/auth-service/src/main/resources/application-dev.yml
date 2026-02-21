@@ -1,0 +1,5 @@
+spring:
+  flyway:
+    # 开发环境：在表结构迁移之外，额外加载“可选种子数据”
+    locations: classpath:db/migration,classpath:db/seed
+

@@ -1,0 +1,95 @@
+version: '3.8'
+
+services:
+  # MySQL 数据库
+  mysql:
+    image: mysql:8.0
+    container_name: zhiyi-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ChangeThisPassword123!}
+      MYSQL_DATABASE: zhiyi_qianmian
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command: --default-authentication-plugin=mysql_native_password
+    networks:
+      - zhiyi-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 后端服务 - Translation Service
+  translation-service:
+    build:
+      context: ../backend/translation-service
+      dockerfile: Dockerfile
+    container_name: zhiyi-translation-service
+    restart: always
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/zhiyi_qianmian?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ChangeThisPassword123!}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+      DATA_ANALYSIS_DEEPSEEK_API_KEY: ${DATA_ANALYSIS_DEEPSEEK_API_KEY}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - zhiyi-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Metabase（可选）
+  metabase:
+    image: metabase/metabase:latest
+    container_name: zhiyi-metabase
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      MB_DB_TYPE: mysql
+      MB_DB_DBNAME: zhiyi_qianmian
+      MB_DB_PORT: 3306
+      MB_DB_USER: root
+      MB_DB_PASS: ${MYSQL_ROOT_PASSWORD:-ChangeThisPassword123!}
+      MB_DB_HOST: mysql
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - zhiyi-network
+
+  # Nginx 反向代理
+  nginx:
+    image: nginx:alpine
+    container_name: zhiyi-nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../frontend/dist:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - translation-service
+    networks:
+      - zhiyi-network
+
+networks:
+  zhiyi-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local

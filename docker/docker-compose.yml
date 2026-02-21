@@ -1,0 +1,88 @@
+services:
+  # Nacos服务注册与配置中心
+  nacos:
+    image: nacos/nacos-server:v2.3.0
+    container_name: nacos-server
+    environment:
+      - MODE=standalone
+      - SPRING_DATASOURCE_PLATFORM=mysql
+      - MYSQL_SERVICE_HOST=mysql
+      - MYSQL_SERVICE_PORT=3306
+      - MYSQL_SERVICE_DB_NAME=nacos_config
+      - MYSQL_SERVICE_USER=root
+      - MYSQL_SERVICE_PASSWORD=rt10320A@
+      - MYSQL_SERVICE_DB_PARAM=characterEncoding=utf8&connectTimeout=1000&socketTimeout=3000&autoReconnect=true&useSSL=false&allowPublicKeyRetrieval=true
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    depends_on:
+      - mysql
+    networks:
+      - zhiyi-network
+    volumes:
+      - nacos-data:/home/nacos/data
+      - nacos-logs:/home/nacos/logs
+
+  # MySQL数据库
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-server
+    environment:
+      - MYSQL_ROOT_PASSWORD=rt10320A@
+      - MYSQL_DATABASE=zhiyi_qianmian
+      - TZ=Asia/Shanghai
+    ports:
+      - "3307:3306"  # 主机端口改为 3307，避免与本地 MySQL 冲突
+    networks:
+      - zhiyi-network
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 仅挂载创建 nacos_config 数据库的脚本，其他数据库迁移由 Flyway 管理
+      - ./init-nacos-db.sql:/docker-entrypoint-initdb.d/01-init-nacos-db.sql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+
+  # Redis缓存
+  redis:
+    image: redis:7-alpine
+    container_name: redis-server
+    ports:
+      - "6379:6379"
+    networks:
+      - zhiyi-network
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+
+  # AI服务（可选，如果使用Docker部署）
+  # 暂时注释掉，先启动基础设施服务
+  # ai-service:
+  #   build:
+  #     context: ../ai-service
+  #     dockerfile: Dockerfile
+  #   container_name: ai-service
+  #   environment:
+  #     - MODEL_PATH=/models/llama3
+  #     - MAX_TOKENS=2048
+  #     - TEMPERATURE=0.7
+  #     - PORT=5000
+  #   ports:
+  #     - "5000:5000"
+  #   networks:
+  #     - zhiyi-network
+  #   volumes:
+  #     - ai-models:/models
+  #   # 注意：模型文件需要单独挂载或下载
+
+networks:
+  zhiyi-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  redis-data:
+  nacos-data:
+  nacos-logs:
+  # ai-models:  # 暂时注释，ai-service 已禁用

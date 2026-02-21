@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhiyiqianmian.auth.mapper.UserMapper">
+
+    <!-- 根据手机号查询用户 -->
+    <select id="selectByPhone" resultType="com.zhiyiqianmian.auth.entity.User">
+        SELECT * FROM sys_user WHERE phone = #{phone} LIMIT 1
+    </select>
+
+    <!-- 根据用户名查询用户 -->
+    <select id="selectByUsername" resultType="com.zhiyiqianmian.auth.entity.User">
+        SELECT * FROM sys_user WHERE username = #{username} LIMIT 1
+    </select>
+
+    <!-- 检查手机号是否存在 -->
+    <select id="existsByPhone" resultType="int">
+        SELECT COUNT(1) FROM sys_user WHERE phone = #{phone}
+    </select>
+
+</mapper>

@@ -1,0 +1,58 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: brand-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: public
+      # 临时注释 Nacos Config 配置，避免版本冲突
+      # config:
+      #   server-addr: localhost:8848
+      #   file-extension: yml
+      #   import-check:
+      #     enabled: false
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+      - org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3307/zhiyi_qianmian?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: rt10320A@
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 20
+
+# Actuator监控配置 - 基础设施层
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+  # 明确指定 Mapper 扫描路径，避免使用 @MapperScan 导致的兼容性问题
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.zhiyiqianmian.brand.entity
+
+logging:
+  level:
+    root: INFO
+    com.zhiyiqianmian: DEBUG

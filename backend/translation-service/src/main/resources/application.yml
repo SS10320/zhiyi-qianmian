@@ -1,0 +1,110 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: translation-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: public
+      config:
+        server-addr: localhost:8848
+        file-extension: yml
+        import-check:
+          enabled: false  # 禁用 Nacos Config 导入检查，避免启动错误
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3307/zhiyi_qianmian?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: rt10320A@
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 20
+      max-wait: 60000
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    validate-on-migrate: false
+    repair-on-migrate: true
+    ignore-missing-migrations: true
+    ignore-future-migrations: true
+  # Redis配置 - 暂时注释，避免依赖冲突
+  # data:
+  #   redis:
+  #     host: localhost
+  #     port: 6379
+  #     timeout: 3000ms
+  #     database: 0
+  #     lettuce:
+  #       pool:
+  #         max-active: 8
+  #         max-idle: 8
+  #         min-idle: 0
+  #         max-wait: -1ms
+
+# Actuator监控配置 - 基础设施层
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# DeepSeek API 配置（翻译服务使用）
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY:sk-3ac5031593cb4a629508ad1dae3077e5}  # 优先从环境变量读取，否则使用默认值
+  model: deepseek-reasoner        # DeepSeek V3.2 深度思考模式模型
+  temperature: 0.7               # 控制输出的随机性，0-1之间
+  max-tokens: 4000                # 最大生成token数（深度思考模式需要更多token）
+  reasoning-effort: medium        # 深度思考强度: low, medium, high
+
+# 品牌分析专用的 DeepSeek API 配置（独立配置，避免与翻译服务混淆）
+brand-analysis:
+  deepseek:
+    api-key: ${BRAND_ANALYSIS_DEEPSEEK_API_KEY:sk-15f227f1484e4c0391099d326653aa22}  # 品牌分析专用 API Key，从环境变量读取
+    model: deepseek-chat          # 品牌分析使用的模型（可独立配置）
+    temperature: 0.7              # 控制输出的随机性
+    max-tokens: 4000              # 最大生成token数
+    reasoning-effort: medium      # 深度思考强度（如果使用 reasoner 模型）
+
+# 数据分析服务配置（基于数据库和 BI 工具）
+data-analysis:
+  # DeepSeek API 配置（用于 AI 分析）
+  # 重要：请填写您的 DeepSeek API Key，否则数据分析功能无法使用
+  # 获取方式：访问 https://platform.deepseek.com/ 注册账号并获取 API Key
+  deepseek:
+    api-key: ${DATA_ANALYSIS_DEEPSEEK_API_KEY:sk-af88039fa82b427ab4a0d3f419f3a16e}  # 请在此填写您的 DeepSeek API Key，或通过环境变量 DATA_ANALYSIS_DEEPSEEK_API_KEY 设置
+    model: deepseek-chat          # 数据分析使用的模型
+    temperature: 0.7              # 控制输出的随机性
+    max-tokens: 4000              # 最大生成token数
+  # Metabase 配置（可选，如果使用 Metabase BI 工具）
+  metabase:
+    enabled: ${METABASE_ENABLED:false}  # 是否启用 Metabase 集成
+    url: ${METABASE_URL:http://localhost:3000}  # Metabase 服务地址
+    username: ${METABASE_USERNAME:admin@example.com}
+    password: ${METABASE_PASSWORD:}
+
+# 缓存配置 - 暂时注释，Redis 未启用
+# cache:
+#   translation:
+#     prefix: "translation:"
+#     expire: 3600  # 1小时
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+
+logging:
+  level:
+    root: INFO
+    com.zhiyiqianmian: DEBUG
